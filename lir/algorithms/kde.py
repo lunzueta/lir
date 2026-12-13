@@ -126,10 +126,20 @@ class KDECalibrator(Transformer):
     ----------
     bandwidth : Callable | str | float | tuple[float, float] | None, optional
         Bandwidth specification for KDE.
+    rtol : float, optional
+        Relative tolerance of the density evaluation, passed to `sklearn.neighbors.KernelDensity`. The default (0)
+        evaluates the densities exactly, which takes time proportional to the number of training points times the
+        number of evaluated points. A small value such as 1e-6 lets the tree skip points whose contribution is
+        negligible, which roughly halves the evaluation time for thousands of points at a relative error of that order.
     """
 
-    def __init__(self, bandwidth: Callable | str | float | tuple[float, float] | None = None):
+    def __init__(
+        self,
+        bandwidth: Callable | str | float | tuple[float, float] | None = None,
+        rtol: float = 0.0,
+    ):
         self.bandwidth: Callable = parse_bandwidth(bandwidth)
+        self.rtol = rtol
         self._kde0: KernelDensity | None = None
         self._kde1: KernelDensity | None = None
         self.numerator: float | None = None
@@ -203,8 +213,8 @@ class KDECalibrator(Transformer):
         X0, X1 = Xy_to_Xn(X, y)
 
         bandwidth0, bandwidth1 = self.bandwidth(X, y)
-        self._kde0 = KernelDensity(kernel='gaussian', bandwidth=bandwidth0).fit(X0)
-        self._kde1 = KernelDensity(kernel='gaussian', bandwidth=bandwidth1).fit(X1)
+        self._kde0 = KernelDensity(kernel='gaussian', bandwidth=bandwidth0, rtol=self.rtol).fit(X0)
+        self._kde1 = KernelDensity(kernel='gaussian', bandwidth=bandwidth1, rtol=self.rtol).fit(X1)
         return self
 
     def apply(self, instances: InstanceData) -> LLRData:

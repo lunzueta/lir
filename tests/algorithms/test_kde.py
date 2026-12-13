@@ -17,6 +17,19 @@ def test_kde_dimensions():
     kde.fit_apply(LLRData(features=features, hypothesis=labels))
 
 
+def test_kde_rtol_is_off_by_default_and_close_to_exact_when_set():
+    rng = np.random.default_rng(0)
+    features = np.concatenate([rng.normal(0, 1, 400), rng.normal(1.5, 1, 400)]).reshape(-1, 1)
+    labels = np.concatenate([np.zeros(400), np.ones(400)])
+    data = LLRData(features=features, hypothesis=labels)
+    exact = KDECalibrator(bandwidth='silverman').fit_apply(data).llrs
+    default = KDECalibrator(bandwidth='silverman', rtol=0.0).fit_apply(data).llrs
+    fast = KDECalibrator(bandwidth='silverman', rtol=1e-6).fit_apply(data).llrs
+    np.testing.assert_array_equal(default, exact)
+    np.testing.assert_allclose(fast, exact, atol=1e-5)
+    assert not np.array_equal(fast, exact)
+
+
 # the X-data for TestKDECalibrator,  TestGaussianCalibrator, TestLogitCalibrator comes from random draws of perfectly
 # calibrated LLR-distributions with mu_s = 6. For larger datasets it is confirmed that the calibration function
 # approaches the line Y = X. The data under H1 and H0 are the 1:10 elements.
